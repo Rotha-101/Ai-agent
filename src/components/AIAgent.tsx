@@ -4,6 +4,13 @@ import { cn } from '@/lib/utils';
 import { GoogleGenAI } from "@google/genai";
 import Markdown from 'react-markdown';
 import { useAIContext } from '../lib/ai-context';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function AIAgent() {
   const { provider, apiKey, systemInstructions, connectionStatus, messages, setMessages, clearHistory, language, setLanguage } = useAIContext();
@@ -12,6 +19,10 @@ export function AIAgent() {
   const [isLoading, setIsLoading] = useState(false);
   const [attachment, setAttachment] = useState<{data: string, mimeType: string} | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  
+  const [project, setProject] = useState('SNTL 400');
+  const [plant, setPlant] = useState('plant1');
+
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -99,7 +110,7 @@ export function AIAgent() {
                 };
             }),
             config: {
-                systemInstruction: systemInstructions + "\n\n" + langInstruction
+                systemInstruction: systemInstructions + "\n\n" + langInstruction + `\n\nContext: The user is currently analyzing data for Project: ${project}, Plant: ${plant}.`
             }
         });
         
@@ -143,27 +154,63 @@ export function AIAgent() {
       <div className="flex-1 lg:max-w-[45%] flex flex-col bg-background shadow-inner relative min-w-0 border-r border-border-v">
         <div className="px-4 py-3 flex items-start justify-between border-b border-border-v bg-surface/50 shrink-0">
           <div className="flex flex-col gap-4">
-            <div className="font-bold text-[11px] uppercase tracking-wider flex items-center gap-2">
-              <Bot size={14} className={cn(provider === 'gemini' ? "text-accent-blue" : provider === 'chatgpt' ? "text-green-500" : "text-orange-500")} />
-              AI Analytical Assistant <span className="opacity-50">({provider.toUpperCase()})</span>
-            </div>
-            
-            <div className="flex flex-col gap-1.5 w-[200px]">
-               <span className="text-[10px] uppercase font-bold tracking-widest text-foreground/40">LANGUAGE MODE</span>
-               <div className="flex bg-background rounded-md border border-border-v p-0.5">
-                 <button 
-                   onClick={() => setLanguage('English')}
-                   className={cn("flex-1 py-1.5 rounded transition-all text-[11px] font-medium", language === 'English' ? "bg-accent-blue border-accent-blue text-white shadow-sm" : "text-foreground/60 hover:text-foreground border-transparent")}
-                 >
-                   English
-                 </button>
-                 <button 
-                   onClick={() => setLanguage('Khmer')}
-                   className={cn("flex-1 py-1.5 rounded transition-all text-[11px] font-khmer font-medium", language === 'Khmer' ? "bg-accent-blue border-accent-blue text-white shadow-sm" : "text-foreground/60 hover:text-foreground border-transparent")}
-                 >
-                   ខ្មែរ
-                 </button>
-               </div>
+            <div className="flex flex-col gap-3">
+              <div className="font-bold text-[11px] uppercase tracking-wider flex items-center gap-2">
+                <Bot size={14} className={cn(provider === 'gemini' ? "text-accent-blue" : provider === 'chatgpt' ? "text-green-500" : "text-orange-500")} />
+                AI Analytical Assistant <span className="opacity-50">({provider.toUpperCase()})</span>
+              </div>
+              
+              <div className="flex flex-wrap items-end gap-3 mt-1">
+                <div className="flex flex-col gap-1.5 w-[140px] shrink-0">
+                  <span className="text-[10px] uppercase font-bold tracking-widest text-foreground/40">LANGUAGE MODE</span>
+                  <div className="flex bg-background rounded-md border border-border-v p-0.5 h-7">
+                    <button 
+                      onClick={() => setLanguage('English')}
+                      className={cn("flex-1 h-full rounded transition-all text-[11px] font-medium flex items-center justify-center", language === 'English' ? "bg-accent-blue text-white shadow-sm" : "text-foreground/60 hover:text-foreground")}
+                    >
+                      English
+                    </button>
+                    <button 
+                      onClick={() => setLanguage('Khmer')}
+                      className={cn("flex-1 h-full rounded transition-all text-[11px] font-khmer font-medium flex items-center justify-center", language === 'Khmer' ? "bg-accent-blue text-white shadow-sm" : "text-foreground/60 hover:text-foreground")}
+                    >
+                      ខ្មែរ
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-foreground/40">PROJECT</span>
+                    <Select value={project} onValueChange={setProject}>
+                      <SelectTrigger className="h-7 text-[11px] bg-foreground/5 border-foreground/10 text-foreground focus:ring-0 focus:ring-offset-0 w-[110px]">
+                        <SelectValue placeholder="Select Project" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="SNTL 400" className="text-[11px] font-bold">SNTL 400</SelectItem>
+                        <SelectItem value="SNTL 600" className="text-[11px] font-bold">SNTL 600</SelectItem>
+                        <SelectItem value="SNTK 1000" className="text-[11px] font-bold">SNTK 1000</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-foreground/40">PLANT</span>
+                    <Select value={plant} onValueChange={setPlant}>
+                      <SelectTrigger className="h-7 text-[11px] bg-foreground/5 border-foreground/10 text-foreground focus:ring-0 focus:ring-offset-0 w-[90px]">
+                        <SelectValue placeholder="Select Plant" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="plant1" className="text-[11px]">Plant 1</SelectItem>
+                        <SelectItem value="plant2" className="text-[11px]">Plant 2</SelectItem>
+                        {project !== 'SNTL 400' && (
+                          <SelectItem value="plant3" className="text-[11px]">Plant 3</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           
