@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/select";
 import { GoogleGenAI } from "@google/genai";
 import { AIAgent } from "./components/AIAgent";
+import { useAIContext } from './lib/ai-context';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -1122,6 +1123,7 @@ function DailyEvaluationGraph({ theme, project }: { theme: 'dark' | 'light', pro
 
 function SettingsWindow({ onClose, isMaximized, onToggleMaximize }: { onClose: () => void, isMaximized: boolean, onToggleMaximize: () => void }) {
   const [activeMenu, setActiveMenu] = useState('general');
+  const { provider, setProvider, apiKey, setApiKey, connectionStatus, handleConnect, handleDisconnect, systemInstructions, setSystemInstructions, setConnectionStatus, language, setLanguage } = useAIContext();
 
   return (
     <div className={cn("fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm transition-all animate-in fade-in duration-200", isMaximized ? "p-0" : "")}>
@@ -1150,6 +1152,7 @@ function SettingsWindow({ onClose, isMaximized, onToggleMaximize }: { onClose: (
             <button onClick={() => setActiveMenu('data')} className={cn("p-2 px-3 text-[12px] font-medium text-left border-l-2 transition-colors rounded-sm flex items-center gap-2", activeMenu === 'data' ? "border-accent-blue bg-accent-blue/10 text-foreground" : "border-transparent text-foreground/60 hover:bg-foreground/5 hover:text-foreground")}><Download size={14} className="opacity-70" /> Data & Export</button>
             <button onClick={() => setActiveMenu('validation')} className={cn("p-2 px-3 text-[12px] font-medium text-left border-l-2 transition-colors rounded-sm flex items-center gap-2", activeMenu === 'validation' ? "border-accent-blue bg-accent-blue/10 text-foreground" : "border-transparent text-foreground/60 hover:bg-foreground/5 hover:text-foreground")}><CheckCircle2 size={14} className="opacity-70" /> Validation Rules</button>
             <button onClick={() => setActiveMenu('alerts')} className={cn("p-2 px-3 text-[12px] font-medium text-left border-l-2 transition-colors rounded-sm flex items-center gap-2", activeMenu === 'alerts' ? "border-accent-blue bg-accent-blue/10 text-foreground" : "border-transparent text-foreground/60 hover:bg-foreground/5 hover:text-foreground")}><AlertTriangle size={14} className="opacity-70" /> Notifications & Alerts</button>
+            <button onClick={() => setActiveMenu('ai')} className={cn("p-2 px-3 text-[12px] font-medium text-left border-l-2 transition-colors rounded-sm flex items-center gap-2", activeMenu === 'ai' ? "border-accent-blue bg-accent-blue/10 text-foreground" : "border-transparent text-foreground/60 hover:bg-foreground/5 hover:text-foreground")}><Bot size={14} className="opacity-70" /> AI Agent Setup</button>
           </div>
           
           {/* Content */}
@@ -1267,6 +1270,111 @@ function SettingsWindow({ onClose, isMaximized, onToggleMaximize }: { onClose: (
                       <div className="w-8 h-4 bg-foreground/20 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-accent-blue"></div>
                     </label>
                   </div>
+                </div>
+              </div>
+            )}
+            
+            {activeMenu === 'ai' && (
+              <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-right-4 duration-300">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-4">
+                      <h3 className="text-[11px] font-bold uppercase tracking-widest text-foreground/40 mb-2 border-b border-border-v pb-2 flex items-center gap-2">
+                        <Cpu size={12} /> LLM Provider
+                      </h3>
+                      <div className="flex bg-surface/50 rounded border border-border-v p-1 overflow-x-auto scrollbar-none">
+                        <button 
+                          onClick={() => setProvider('gemini')}
+                          className={cn("px-4 py-1.5 rounded transition-colors flex items-center justify-center gap-1 text-[12px] whitespace-nowrap", provider === 'gemini' ? "bg-accent-blue/10 text-accent-blue font-medium" : "text-foreground/60 hover:text-foreground")}
+                        >
+                          Gemini
+                        </button>
+                        <button 
+                          onClick={() => setProvider('chatgpt')}
+                          className={cn("px-4 py-1.5 rounded transition-colors flex items-center justify-center gap-1 text-[12px] whitespace-nowrap", provider === 'chatgpt' ? "bg-green-500/10 text-green-500 font-medium" : "text-foreground/60 hover:text-foreground")}
+                        >
+                          ChatGPT
+                        </button>
+                        <button 
+                          onClick={() => setProvider('claude')}
+                          className={cn("px-4 py-1.5 rounded transition-colors flex items-center justify-center gap-1 text-[12px] whitespace-nowrap", provider === 'claude' ? "bg-orange-500/10 text-orange-500 font-medium" : "text-foreground/60 hover:text-foreground")}
+                        >
+                          Claude
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      <h3 className="text-[11px] font-bold uppercase tracking-widest text-foreground/40 mb-2 border-b border-border-v pb-2 flex items-center gap-2">
+                        Language Mode
+                      </h3>
+                      <div className="flex bg-surface/50 rounded border border-border-v p-1">
+                         <button 
+                           onClick={() => setLanguage('English')}
+                           className={cn("flex-1 px-4 py-1.5 rounded transition-colors text-[12px]", language === 'English' ? "bg-accent-blue/10 text-accent-blue font-medium" : "text-foreground/60 hover:text-foreground")}
+                         >
+                           English
+                         </button>
+                         <button 
+                           onClick={() => setLanguage('Khmer')}
+                           className={cn("flex-1 px-4 py-1.5 rounded transition-colors text-[12px] font-khmer", language === 'Khmer' ? "bg-accent-blue/10 text-accent-blue font-medium" : "text-foreground/60 hover:text-foreground")}
+                         >
+                           ខ្មែរ
+                         </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-foreground/40 mb-2 border-b border-border-v pb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2"><Key size={12} /> API Access</div>
+                    <div className="flex items-center gap-1">
+                      {connectionStatus === 'connected' && <span className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-widest text-green-500"><span className="h-1.5 w-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]"></span> Connected</span>}
+                      {connectionStatus === 'error' && <span className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-widest text-red-500"><span className="h-1.5 w-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span> Error</span>}
+                      {connectionStatus === 'connecting' && <span className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-widest text-yellow-500"><span className="h-1.5 w-1.5 rounded-full bg-yellow-500 animate-pulse"></span> Connecting</span>}
+                      {connectionStatus === 'disconnected' && <span className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-widest text-foreground/40"><span className="h-1.5 w-1.5 rounded-full bg-foreground/20"></span> Disconnected</span>}
+                    </div>
+                  </h3>
+                  <div className="flex gap-2">
+                    <input 
+                      type="password" 
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      placeholder="Leave blank to use default process.env variable..."
+                      className="flex-1 h-9 bg-surface/50 border border-border-v rounded px-3 text-[12px] font-mono focus:outline-none focus:border-accent-blue/50 transition-colors"
+                    />
+                    {connectionStatus === 'connected' ? (
+                      <button 
+                        onClick={handleDisconnect}
+                        className="h-9 px-4 bg-red-500/10 border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white rounded text-[12px] font-medium transition-colors shrink-0"
+                      >
+                        Disconnect
+                      </button>
+                    ) : (
+                      <button 
+                        onClick={handleConnect}
+                        disabled={connectionStatus === 'connecting'}
+                        className="h-9 px-4 bg-accent-blue/10 border border-accent-blue/30 text-accent-blue hover:bg-accent-blue hover:text-white rounded text-[12px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                      >
+                        {connectionStatus === 'connecting' ? 'Connecting...' : 'Test Connection'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-foreground/40 mb-2 border-b border-border-v pb-2 flex items-center gap-2">
+                    <Sparkles size={12} /> System Instructions
+                  </h3>
+                  <p className="text-[11px] text-foreground/60 leading-relaxed max-w-2xl">
+                    Configure the base persona and analysis rules for the AI Agent. This directs how the AI interprets telemetry data and answers queries.
+                  </p>
+                  <textarea 
+                    value={systemInstructions}
+                    onChange={(e) => setSystemInstructions(e.target.value)}
+                    className="w-full h-32 bg-surface/50 border border-border-v rounded p-3 text-[12px] font-mono focus:outline-none focus:border-accent-blue/50 transition-colors resize-none"
+                  />
                 </div>
               </div>
             )}
